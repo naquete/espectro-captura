@@ -202,9 +202,12 @@
     parar();
     mensagem(t('Abrindo a placa de captura...'));
     try {
-      // a primeira chamada libera os nomes dos dispositivos
-      if (!(await listar()).video.some(function (d) { return d.label; })) {
-        var tmp = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+      var antes = await listar();
+      // sem nenhum dispositivo de imagem, o getUserMedia abaixo daria "Requested device not found" em vez deste aviso
+      if (!antes.video.length) { mensagem(t('Não achei nenhuma placa de captura. Confira o cabo USB da placa e se ela está ligada.'), true); return; }
+      // a primeira chamada libera os nomes dos dispositivos (só pede o som se houver alguma entrada de som)
+      if (!antes.video.some(function (d) { return d.label; })) {
+        var tmp = await navigator.mediaDevices.getUserMedia({ video: true, audio: antes.audio.length > 0 });
         tmp.getTracks().forEach(function (x) { x.stop(); });
       }
       var d = await listar();

@@ -20,13 +20,14 @@ CHAVE="${ESPECTRO_VPS_CHAVE:-$HOME/.ssh/espectro_vps}"
 CONHECIDOS="${ESPECTRO_KNOWN_HOSTS:-}"
 [ -n "$HOST" ] && [ -n "$USUARIO" ] || { echo "defina ESPECTRO_VPS_HOST e ESPECTRO_VPS_USER (ou ESPECTRO_VPS_ENV com elas)"; exit 1; }
 [ -n "$CONHECIDOS" ] && [ -f "$CONHECIDOS" ] || { echo "defina ESPECTRO_KNOWN_HOSTS (arquivo known_hosts com a chave do servidor)"; exit 1; }
-SSH="-i $CHAVE -o IdentitiesOnly=yes -o UserKnownHostsFile=$CONHECIDOS -o StrictHostKeyChecking=yes -o BatchMode=yes"
+# A pasta tem espaço ("VPS Espectro"): o ssh lê UserKnownHostsFile como lista separada por espaço, por isso vai entre aspas.
+conectar() { prog="$1"; shift; "$prog" -i "$CHAVE" -o IdentitiesOnly=yes -o "UserKnownHostsFile=\"$CONHECIDOS\"" -o StrictHostKeyChecking=yes -o BatchMode=yes "$@"; }
 P=/opt/espectro-captura/public
 
 # instalador primeiro; o latest.yml por último (assim ninguém é avisado antes do arquivo estar lá)
-scp $SSH "$EXE" "$EXE.blockmap" "$USUARIO@$HOST:$P/"
-scp $SSH "$D/dist/latest.yml" "$USUARIO@$HOST:$P/"
+conectar scp "$EXE" "$EXE.blockmap" "$USUARIO@$HOST:$P/"
+conectar scp "$D/dist/latest.yml" "$USUARIO@$HOST:$P/"
 # nome fixo para o botão "Baixar" da página espectrosolucoes.com.br/captura (sempre a versão mais nova)
 # só os arquivos: a pasta complementos/ (Suavizar movimento) precisa continuar 755, senão o servidor responde 403
-ssh $SSH "$USUARIO@$HOST" "cp -f '$P/Espectro-Captura-Setup-$V.exe' $P/Espectro-Captura-Setup.exe && find $P -maxdepth 1 -type f -exec chmod 644 {} +"
+conectar ssh "$USUARIO@$HOST" "cp -f '$P/Espectro-Captura-Setup-$V.exe' $P/Espectro-Captura-Setup.exe && find $P -maxdepth 1 -type f -exec chmod 644 {} +"
 echo "publicada a versão $V: $(curl -s https://espectrosolucoes.com.br/atualizacoes/espectro-captura/latest.yml | head -1)"
